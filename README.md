@@ -24,7 +24,7 @@ Atlis Dev IDE is a desktop AI coding agent that lets you work with Claude, GPT a
 
 The agent can read, edit, search and execute code within your workspace, with an approval system that keeps you in control of potentially risky operations.
 
-Version 2.0 is a complete rewrite using Tauri 2 and a Rust core. It is designed for fast startup, smooth performance during extended sessions and local data storage through SQLite.
+The current public release is 2.3. Version 2.0 was a complete rewrite using Tauri 2 and a Rust core. It is designed for fast startup, smooth performance during extended sessions and local data storage through SQLite.
 
 ## Screenshots
 
@@ -60,9 +60,8 @@ Version 2.0 is a complete rewrite using Tauri 2 and a Rust core. It is designed 
 
 ## Install on Windows
 
-1. Download `Atlis Dev IDE_<version>_x64-setup.exe` from [GitHub Releases](https://github.com/Endermanking1/Atlis-IDE/releases).
+1. Download `Atlis-Dev-IDE_<version>_x64-setup.exe` from [GitHub Releases](https://github.com/Endermanking1/Atlis-Dev-IDE/releases).
 
-   To try an unreleased build, open the latest successful [Windows workflow run for tauri-rust-core](https://github.com/Endermanking1/Atlis-IDE/actions/workflows/windows.yml?query=branch%3Atauri-rust-core) and download the `atlis-dev-ide-windows-x64-setup` artifact. You must be signed in to GitHub.
 
 2. Run the installer. It installs for the current user without administrator privileges.
 
@@ -70,155 +69,21 @@ Version 2.0 is a complete rewrite using Tauri 2 and a Rust core. It is designed 
 
 4. The installer is not currently code-signed, so Windows SmartScreen may display a warning. Make sure the installer came from the official Atlis IDE repository before proceeding.
 
-## Install on NixOS
+## Install on Linux
 
-Run Atlis Dev IDE without installing it:
+Download the Linux build for your distribution from [GitHub Releases](https://github.com/Endermanking1/Atlis-Dev-IDE/releases):
 
-```bash
-nix run github:Endermanking1/Atlis-IDE/tauri-rust-core
+- **AppImage:** `Atlis-Dev-IDE-<version>-x86_64.AppImage` — make it executable (`chmod +x`) and run it.
+- **Debian / Ubuntu:** `Atlis-Dev-IDE_<version>_amd64.deb`
+- **Fedora / RHEL:** `Atlis-Dev-IDE-<version>-1.x86_64.rpm`
 
-# Run a specific release
-nix run github:Endermanking1/Atlis-IDE/v2.0.0
-```
+### NixOS
 
-### System-wide installation
+The source repository is currently private, so there is no public Nix flake to run or add as an input yet. Use the AppImage or one of the Linux packages above for now.
 
-Add the flake input and overlay to your system's `flake.nix`:
+## Source availability
 
-```nix
-{
-  inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-
-    atlis-ide = {
-      url = "github:Endermanking1/Atlis-IDE/tauri-rust-core";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-  };
-
-  outputs = { nixpkgs, atlis-ide, ... }: {
-    nixosConfigurations.my-host = nixpkgs.lib.nixosSystem {
-      system = "x86_64-linux";
-
-      modules = [
-        ./configuration.nix
-
-        ({ pkgs, ... }: {
-          nixpkgs.overlays = [ atlis-ide.overlays.default ];
-          environment.systemPackages = [ pkgs.atlis-dev-ide ];
-        })
-      ];
-    };
-  };
-}
-```
-
-Without the overlay, reference the package directly:
-
-```nix
-environment.systemPackages = [
-  atlis-ide.packages.${pkgs.stdenv.hostPlatform.system}.default
-];
-```
-
-For Home Manager, use the same package in `home.packages`.
-
-### NixOS notes
-
-- The overlay builds the application using your configured nixpkgs. It requires Rust 1.91 or newer and cargo-tauri 2. If your channel is older, use `packages.<system>.default`, which is built with the nixpkgs version pinned in this repository's `flake.lock`.
-- There is no binary cache, so the first installation compiles the application. This takes approximately 8 minutes on a 16-thread machine and longer on laptops.
-- The package check phase runs the `atlis-core` unit tests.
-- The package installs `bin/atlis-dev-ide`, a desktop entry named "Atlis Dev IDE" under the Development category and hicolor icons.
-- Supported systems: `x86_64-linux` and `aarch64-linux`.
-- On the proprietary NVIDIA driver, the app enables the usual WebKitGTK workarounds (`__NV_DISABLE_EXPLICIT_SYNC` and `WEBKIT_DISABLE_DMABUF_RENDERER`) unless you have already set them.
-
-## Build from source
-
-The Nix development shell provides the required Linux development tools, including Rust, cargo-tauri, Node 22, WebKitGTK 4.1 and the necessary GLib and TLS dependencies.
-
-### Setup
-
-```bash
-git clone -b tauri-rust-core https://github.com/Endermanking1/Atlis-IDE.git
-cd Atlis-IDE
-
-# Enter the development environment
-nix develop
-
-# Install dependencies
-npm ci
-
-# Start the development application
-npm run tauri dev
-
-# Build the release application
-npm run tauri build
-
-# Build the Nix package
-nix build
-```
-
-The Nix package is generated at `./result/bin/atlis-dev-ide`.
-
-Alternatively, prefix individual commands with `nix develop -c`.
-
-### Checks
-
-Run the same checks used by CI:
-
-```bash
-nix develop -c cargo test --workspace
-nix develop -c cargo clippy --workspace --all-targets -- -D warnings
-nix develop -c cargo fmt --all -- --check
-nix develop -c npm run typecheck
-nix develop -c npm run lint
-nix develop -c npm test
-nix develop -c npm run build
-nix build .#default
-nix flake check
-```
-
-Run the headless application smoke test using Xvfb, a private D-Bus session and a temporary profile:
-
-```bash
-nix shell --inputs-from . nixpkgs#{xvfb-run,dbus,openbox,xdotool,sqlite} \
-  --command .github/scripts/headless-smoke.sh result/bin/atlis-dev-ide
-```
-
-### Frontend development
-
-You can run the frontend independently without Rust:
-
-```bash
-npm run dev
-```
-
-This starts the UI in a browser using realistic mock data for frontend development.
-The committed screenshots are captured from the real desktop application against a local scripted model.
-See [screenshot provenance and reproduction](docs/screenshots/README.md) and the [validation report](docs/VALIDATION.md).
-
-### Building on Windows
-
-Install the following:
-
-- [Rust](https://rustup.rs) (stable, MSVC toolchain).
-- Node.js 22.
-- Visual Studio C++ Build Tools.
-
-Then run:
-
-```bash
-npm ci
-npm run tauri build -- --bundles nsis
-```
-
-The installer is generated in:
-
-```text
-target/release/bundle/nsis/
-```
-
-`AWS_LC_SYS_PREBUILT_NASM=1` is configured in `src-tauri/.cargo/config.toml` and CI to avoid requiring a separate NASM installation.
+Atlis Dev IDE is proprietary software and its source repository is currently private, so building from source is not available to the public. Public downloads are published on the [Releases page](https://github.com/Endermanking1/Atlis-Dev-IDE/releases) of this repository.
 
 ## Project structure
 
@@ -287,22 +152,11 @@ Atlis Dev IDE 2.0 includes a migration system for users moving from the previous
 
 ## Architecture
 
-For a more detailed technical breakdown, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-The architecture documentation covers:
-
-- Application process model.
-- Rust crates and core components.
-- IPC commands and events.
-- SQLite database structure.
-- Agent execution loop.
-- Prompt caching.
-- Tool approvals and safety.
-- Frontend structure.
+Atlis Dev IDE uses a Tauri 2 shell with a Rust core (`atlis-core`) and a React 19 / TypeScript frontend. Sessions, messages, providers, settings, tasks and checkpoints are stored locally in SQLite, and API keys are encrypted with a master key held in the operating system keyring.
 
 ## License
 
-<a href="Atlis-License"><img src="https://gist.githubusercontent.com/Endermanking1/fc773f9d6dd10a7d981e00996773960d/raw/2a35a338b19649cc1b53159a597e5c7a96310146/license-badge.svg" alt="Atlis-License"></a>
+<a href="LICENSE"><img src="https://gist.githubusercontent.com/Endermanking1/fc773f9d6dd10a7d981e00996773960d/raw/2a35a338b19649cc1b53159a597e5c7a96310146/license-badge.svg" alt="Atlis-License"></a>
 
 Atlis Dev IDE is proprietary software owned by **Atlis Studios**.
 
@@ -321,5 +175,5 @@ Third-party dependencies and materials remain subject to their respective licens
 <p align="center">
   <strong>Atlis Studios</strong>
   <br>
-  <a href="https://atlisai.org">Website</a> · <a href="https://github.com/Endermanking1/Atlis-IDE/tree/tauri-rust-core">Repository</a>
+  <a href="https://atlisai.org">Website</a> · <a href="https://github.com/Endermanking1/Atlis-Dev-IDE">Repository</a>
 </p>
